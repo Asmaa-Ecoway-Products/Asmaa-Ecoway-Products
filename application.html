@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
@@ -15,6 +15,9 @@
     
     <!-- Phosphor Icons (same style) -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- Meta Pixel Code -->
 <script>
@@ -177,14 +180,7 @@ src="https://www.facebook.com/tr?id=1663822478053887&ev=PageView&noscript=1"
 
 </div>
 
-            <form action="https://formsubmit.co/assmaa.mohamed204@gmail.com" method="POST" class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-green-100 p-6 md:p-8 lg:p-10 transition-all duration-500">
-                <!-- FormSubmit settings: auto response, no captcha (optional) -->
-                <input type="hidden" name="_subject" value="🚀 طلب انضمام جديد لفريق أسماء محمد">
-                <input type="hidden" name="_template" value="table">
-                <input type="hidden" name="_captcha" value="false">
-                <!-- next page after submit (optional: custom thank you) -->
-                <input type="hidden" name="_next" value="https://www.asmaa-ecoway.com/thank-you-for-app.html"> <!-- you can change or delete -->
-                
+            <form id="team-application-form" class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-green-100 p-6 md:p-8 lg:p-10 transition-all duration-500">
                 <!-- الحقول كلها مطلوبة (required) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 gap-y-5">
                     
@@ -327,20 +323,20 @@ src="https://www.facebook.com/tr?id=1663822478053887&ev=PageView&noscript=1"
 
                 <!-- submit button (premium) -->
                 <div class="mt-10 text-center">
-                    <button type="submit" 
+                    <button type="submit" id="submit-app-btn"
                             class="group bg-gradient-to-l from-brand-dark to-brand-accent text-white text-xl font-black px-12 py-5 rounded-full shadow-xl transition-all duration-500 ease-premium hover:-translate-y-2 hover:shadow-2xl hover:from-brand-accent hover:to-brand-dark w-full md:w-auto md:min-w-[300px] flex items-center justify-center gap-3 mx-auto">
                         <i class="ph-fill ph-hand-heart text-2xl group-hover:scale-110 transition"></i>
                         <span>إتمام الطلب</span>
                         <i class="ph-bold ph-arrow-left text-2xl group-hover:translate-x-1 transition"></i>
                     </button>
-</div>
+                </div>
 
             </form>
 
             <!-- additional contact note -->
             <div class="bg-brand-light/40 p-5 rounded-2xl mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-green-200">
-                <span class="flex items-center gap-2"><i class="ph-fill ph-whatsapp-logo text-2xl text-brand-dark"></i> للاستفسار السريع: 01113209302 (إدارة الفريق)</span>
-                <a href="https://wa.me/201113209302" class="bg-brand-dark text-white px-6 py-2 rounded-full hover:bg-brand-accent transition shadow-md text-sm flex items-center gap-2">واتساب <i class="ph-bold ph-arrow-left"></i></a>
+                <span class="flex items-center gap-2"><i class="ph-fill ph-whatsapp-logo text-2xl text-brand-dark"></i> للاستفسار السريع: 01129846584 (إدارة الفريق)</span>
+                <a target="_blank" rel="noopener noreferrer" href="https://wa.me/201129846584" class="bg-brand-dark text-white px-6 py-2 rounded-full hover:bg-brand-accent transition shadow-md text-sm flex items-center gap-2">واتساب <i class="ph-bold ph-arrow-left"></i></a>
             </div>
         </div>
     </main>
@@ -368,7 +364,7 @@ src="https://www.facebook.com/tr?id=1663822478053887&ev=PageView&noscript=1"
                     <div class="flex gap-3 justify-center sm:justify-start">
                         <a href="https://www.facebook.com/share/1AdTZqxxoV/" class="w-9 h-9 rounded-full bg-brand-light flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-sm"><i class="ph-fill ph-facebook-logo text-lg"></i></a>
                         <a href="https://www.instagram.com/asmaa_ecoway_products?igsh=MWszYjgzNHZpeXh4Yw==" class="w-9 h-9 rounded-full bg-brand-light flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-sm"><i class="ph-fill ph-instagram-logo text-lg"></i></a>
-                        <a href="https://wa.me/201129846584" class="w-9 h-9 rounded-full bg-brand-light flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-sm"><i class="ph-fill ph-whatsapp-logo text-lg"></i></a>
+                        <a target="_blank" rel="noopener noreferrer" href="https://wa.me/201129846584" class="w-9 h-9 rounded-full bg-brand-light flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-sm"><i class="ph-fill ph-whatsapp-logo text-lg"></i></a>
                         <a href="https://www.tiktok.com/@asmaamohamed86031?_r=1&_t=ZS-94PD08qHUgq" class="w-9 h-9 rounded-full bg-brand-light flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-all duration-300 hover:-translate-y-1 shadow-sm"><i class="ph-fill ph-tiktok-logo text-lg"></i></a>
                     </div>
                 </div>
@@ -380,7 +376,7 @@ src="https://www.facebook.com/tr?id=1663822478053887&ev=PageView&noscript=1"
                         <li><a href="/" class="hover:text-brand-dark transition-colors flex items-center gap-2 justify-center sm:justify-start"><i class="ph ph-caret-left text-brand-accent"></i> الرئيسية</a></li>
                         <li><a href="#categories" class="hover:text-brand-dark transition-colors flex items-center gap-2 justify-center sm:justify-start"><i class="ph ph-caret-left text-brand-accent"></i> الأقسام</a></li>
 
-                        <li><a href="https://wa.me/201129846584" class="hover:text-brand-dark transition-colors flex items-center gap-2 justify-center sm:justify-start"><i class="ph ph-caret-left text-brand-accent"></i> تواصل معنا</a></li>
+                        <li><a target="_blank" rel="noopener noreferrer" href="https://wa.me/201129846584" class="hover:text-brand-dark transition-colors flex items-center gap-2 justify-center sm:justify-start"><i class="ph ph-caret-left text-brand-accent"></i> تواصل معنا</a></li>
                     </ul>
                 </div>
                 
@@ -410,28 +406,142 @@ src="https://www.facebook.com/tr?id=1663822478053887&ev=PageView&noscript=1"
         </div>
     </footer>
 
-    <!-- tiny script for extra polish (form submit note) -->
+    <!-- Script for handling application submission directly to Supabase & LocalStorage -->
     <script>
         (function() {
-            // you could add a confirmation dialog, but we keep it simple.
-            // just ensure that the email is replaced by the site owner.
-            // For demo, we warn if email is placeholder.
-            const form = document.querySelector('form');
-            if (form) {
-                form.addEventListener('submit', function(e) {
-                    const emailField = document.querySelector('input[name="_next"]');
-                    // if it's still example.com, just let it go but user would see formsubmit default page
-                    // we don't block.
-                });
-            }
-
-            // make mobile placeholder nicer
+            // Radio checked visual styling
             const checkRadios = document.querySelectorAll('input[type="radio"]');
             checkRadios.forEach(radio => {
                 radio.addEventListener('change', function() {
-                    // simple visual: parent label style already from has-[:checked]
+                    // Handled automatically by CSS has-[:checked]
                 });
             });
+
+            // Supabase Client Initialization
+            const SUPABASE_URL = 'https://oybviqlrlsprjrhjftvs.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95YnZpcWxybHNwcmpyaGpmdHZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5ODgyMzAsImV4cCI6MjA5MjU2NDIzMH0.rPDNAZe9DNTi3eQd3L_lnLrEgQ8g8uwr6GAWhnydVIc';
+            const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function') 
+                ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) 
+                : null;
+
+            const form = document.getElementById('team-application-form');
+            const submitBtn = document.getElementById('submit-app-btn');
+
+            if (form) {
+                form.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+
+                    // Prevent double clicks
+                    if (submitBtn && submitBtn.disabled) return;
+
+                    // Extract all applicant inputs cleanly
+                    const fullName = (form.querySelector('[name="الاسم_الكامل"]')?.value || '').trim();
+                    const phone = (form.querySelector('[name="رقم_الموبايل_واتساب"]')?.value || '').trim();
+                    const governorate = (form.querySelector('[name="المحافظة"]')?.value || '').trim();
+                    const ageVal = form.querySelector('[name="السن"]')?.value;
+                    const age = ageVal ? parseInt(ageVal, 10) : null;
+                    const dailyHours = form.querySelector('[name="عدد_الساعات_اليومي"]')?.value || '';
+                    const replyTwoHours = form.querySelector('[name="الرد_خلال_ساعتين"]:checked')?.value || '';
+                    const commitment24h = form.querySelector('[name="التزام_24_ساعة"]:checked')?.value || '';
+                    const prevExperience = (form.querySelector('[name="تجربة_سابقة_غير_مكتملة"]')?.value || '').trim();
+                    const goal = (form.querySelector('[name="هدفك_من_الانضمام"]')?.value || '').trim();
+                    const weeklyTraining = form.querySelector('[name="تدريب_أسبوعي"]:checked')?.value || '';
+                    const reasonToChoose = (form.querySelector('[name="سبب_اختيارك"]')?.value || '').trim();
+
+                    if (!fullName || !phone) {
+                        alert('يرجى التأكد من ملء جميع الحقول الإلزامية.');
+                        return;
+                    }
+
+                    // Button loading state
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.classList.add('opacity-90', 'cursor-not-allowed');
+                        submitBtn.innerHTML = `
+                            <div class="flex items-center justify-center gap-3">
+                                <svg class="animate-spin h-6 w-6 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span>جاري تسجيل طلبكِ باحترافية...</span>
+                            </div>
+                        `;
+                    }
+
+                    const appId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
+                        ? crypto.randomUUID() 
+                        : ('app_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9));
+
+                    const applicationRecord = {
+                        id: appId,
+                        full_name: fullName,
+                        phone: phone,
+                        governorate: governorate,
+                        age: age,
+                        daily_hours: dailyHours,
+                        reply_two_hours: replyTwoHours,
+                        commitment_24h: commitment24h,
+                        previous_experience: prevExperience,
+                        goal: goal,
+                        weekly_training: weeklyTraining,
+                        reason_to_choose: reasonToChoose,
+                        status: 'جديد',
+                        notes: '',
+                        created_at: new Date().toISOString()
+                    };
+
+                    // 1. Instant local persistence (offline resilient & immediate local sync)
+                    try {
+                        const localApps = JSON.parse(localStorage.getItem('asmaa_team_applications') || '[]');
+                        localApps.unshift(applicationRecord);
+                        localStorage.setItem('asmaa_team_applications', JSON.stringify(localApps));
+                        localStorage.setItem('lastTeamApplication', JSON.stringify(applicationRecord));
+                    } catch (err) {
+                        console.error('LocalStorage save error:', err);
+                    }
+
+                    // بث فوري فائق السرعة عبر المتصفح للوحة التحكم (0ms زمن استجابة)
+                    try {
+                        if (typeof BroadcastChannel !== 'undefined') {
+                            const bc = new BroadcastChannel('asmaa_ecoway_live_sync');
+                            bc.postMessage({ type: 'new_application', id: appId, name: fullName });
+                        }
+                    } catch (bcErr) {}
+
+                    // 2. Cloud Database persistence (Supabase)
+                    if (supabaseClient) {
+                        try {
+                            const { error } = await supabaseClient
+                                .from('team_applications')
+                                .insert([applicationRecord]);
+                            if (error) {
+                                console.warn('Supabase notice:', error.message);
+                            }
+
+                            // بث فوري سحابي عبر WebSockets لجميع الأجهزة النشطة
+                            try {
+                                const streamChannel = supabaseClient.channel('asmaa_live_stream_channel');
+                                streamChannel.subscribe((status) => {
+                                    if (status === 'SUBSCRIBED') {
+                                        streamChannel.send({
+                                            type: 'broadcast',
+                                            event: 'new_application',
+                                            payload: { id: appId, full_name: fullName }
+                                        });
+                                    }
+                                });
+                            } catch (streamErr) {}
+                        } catch (supabaseErr) {
+                            console.warn('Supabase request notice:', supabaseErr);
+                        }
+                    }
+
+                    // 3. Smooth redirect to thank-you confirmation page
+                    setTimeout(() => {
+                        window.location.href = 'thank-you-for-app.html';
+                    }, 800);
+                });
+            }
         })();
     </script>
 
