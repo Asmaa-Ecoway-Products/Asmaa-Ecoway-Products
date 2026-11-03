@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - Asmaa Ecoway</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body class="text-gray-800">
+
+    <!-- Global Loader -->
+    <div id="global-loader" class="fixed inset-0 bg-white/90 z-[100] flex flex-col justify-center items-center hidden backdrop-blur-sm">
+        <div class="loader mb-4"></div>
+        <p class="text-green-800 font-bold text-lg" id="loader-text">جاري التحميل...</p>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-green-50 to-green-100">
+        <div class="bg-white rounded-[2rem] shadow-2xl p-10 w-full max-w-md border border-white">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="ph-fill ph-leaf text-5xl text-green-600"></i>
+                </div>
+                <h1 class="text-3xl font-black text-gray-900">Asmaa Ecoway</h1>
+                <p class="text-gray-500 font-semibold mt-2">لوحة الإدارة والتحكم</p>
+            </div>
+            
+            <form id="login-form" class="space-y-6" onsubmit="event.preventDefault(); window.loginUser();">
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-gray-700">البريد الإلكتروني</label>
+                    <div class="relative">
+                        <i class="ph ph-envelope absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl"></i>
+                        <input type="email" id="email" required class="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:bg-white focus:border-transparent outline-none transition-all font-sans" dir="ltr">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-gray-700">كلمة المرور</label>
+                    <div class="relative">
+                        <i class="ph ph-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl"></i>
+                        <input type="password" id="password" required class="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:bg-white focus:border-transparent outline-none transition-all font-sans" dir="ltr">
+                    </div>
+                </div>
+                <button type="submit" id="login-btn" class="w-full btn-premium text-white py-4 rounded-xl font-bold text-lg transition-all shadow-lg hover:-translate-y-1">
+                    تسجيل الدخول
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="admin-panel" class="hidden min-h-screen flex flex-col md:flex-row bg-gray-50">
+        
+        <!-- Sidebar (Desktop Sidebar & Mobile Bottom Navigation Bar) -->
+        <aside class="w-full md:w-64 flex flex-col sticky top-0 md:h-screen z-40">
+            <!-- Sidebar Desktop Header (Hidden on Mobile) -->
+            <div class="sidebar-desktop-header p-6 border-b border-white/5 hidden md:flex items-center justify-center">
+                <div class="flex items-center gap-3">
+                    <i class="ph-fill ph-leaf text-3xl text-green-400"></i>
+                    <h1 class="text-xl font-black text-white">Ecoway Admin</h1>
+                </div>
+            </div>
+            
+            <!-- Navigation Menu -->
+            <nav id="nav-menu" class="flex-1 md:p-4 space-y-0 md:space-y-2">
+                <a href="#" id="nav-orders" onclick="switchSection('orders')" class="sidebar-link active flex items-center gap-3 px-3 py-2 md:px-4 md:py-3 text-white rounded-xl font-bold transition-all relative">
+                    <div class="relative flex items-center justify-center">
+                        <i class="ph-fill ph-shopping-bag text-xl"></i>
+                        <span id="nav-orders-badge-mobile" class="absolute -top-1.5 -right-2 bg-emerald-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-[#10290e] hidden md:hidden">0</span>
+                    </div>
+                    <span class="hidden md:inline">الطلبات</span>
+                    <span class="md:hidden">الطلبات</span>
+                    <span id="nav-orders-badge" class="bg-emerald-500 text-white text-xs font-black px-2 py-0.5 rounded-full hidden md:inline-block mr-auto">0</span>
+                </a>
+                <a href="#" id="nav-products" onclick="switchSection('products')" class="sidebar-link flex items-center gap-3 px-3 py-2 md:px-4 md:py-3 text-gray-300 hover:text-white rounded-xl font-bold transition-all">
+                    <i class="ph-fill ph-package text-xl"></i>
+                    <span>المنتجات</span>
+                </a>
+                <a href="#" id="nav-featured" onclick="switchSection('featured')" class="sidebar-link flex items-center gap-3 px-3 py-2 md:px-4 md:py-3 text-gray-300 hover:text-white rounded-xl font-bold transition-all">
+                    <i class="ph-fill ph-star text-xl"></i>
+                    <span>المميزة</span>
+                </a>
+                <a href="#" id="nav-applications" onclick="switchSection('applications')" class="sidebar-link flex items-center gap-3 px-3 py-2 md:px-4 md:py-3 text-gray-300 hover:text-white rounded-xl font-bold transition-all relative">
+                    <div class="relative flex items-center justify-center">
+                        <i class="ph-fill ph-users-three text-xl"></i>
+                        <span id="nav-applications-badge-mobile" class="absolute -top-1.5 -right-2 bg-emerald-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-[#10290e] hidden md:hidden">0</span>
+                    </div>
+                    <span class="hidden md:inline">الانضمام إلى الفريق</span>
+                    <span class="md:hidden">الفريق</span>
+                    <span id="nav-applications-badge" class="bg-emerald-500 text-white text-xs font-black px-2 py-0.5 rounded-full hidden md:inline-block mr-auto">0</span>
+                </a>
+                <a href="../index.html" target="_blank" class="sidebar-link flex items-center gap-3 px-3 py-2 md:px-4 md:py-3 text-gray-300 hover:text-white rounded-xl font-bold transition-all">
+                    <i class="ph-fill ph-storefront text-xl"></i>
+                    <span class="hidden md:inline">زيارة المتجر</span>
+                    <span class="md:hidden">المتجر</span>
+                </a>
+                <!-- Mobile Logout Link -->
+                <a href="#" onclick="logout()" class="sidebar-link md:hidden flex items-center gap-3 px-3 py-2 text-red-400 hover:text-red-300 rounded-xl font-bold transition-all">
+                    <i class="ph-fill ph-sign-out text-xl"></i>
+                    <span>خروج</span>
+                </a>
+            </nav>
+
+            <!-- Sidebar Desktop Footer (Hidden on Mobile) -->
+            <div class="sidebar-desktop-footer p-4 border-t border-white/5 hidden md:block">
+                <button onclick="logout()" class="w-full flex items-center justify-center gap-2 text-red-400 bg-red-950/30 border border-red-900/30 px-4 py-3 rounded-xl font-bold hover:bg-red-900/40 hover:text-white transition-all duration-200">
+                    <i class="ph-bold ph-sign-out text-xl"></i> تسجيل الخروج
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Mobile Top Brand Bar -->
+            <div class="md:hidden bg-gradient-to-r from-[#10290e] to-[#173815] text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md border-b border-white/10">
+                <div class="flex items-center gap-2.5">
+                    <i class="ph-fill ph-leaf text-2xl text-green-400"></i>
+                    <span class="font-black text-lg text-white">Ecoway Admin</span>
+                </div>
+                <span id="mobile-section-title" class="text-xs bg-white/10 border border-white/10 px-3 py-1 rounded-full text-green-300 font-bold">الطلبات</span>
+            </div>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-4 md:p-8 w-full max-w-7xl mx-auto">
+            
+            <!-- ==================== Orders Section (قسم الطلبات) ==================== -->
+            <div id="section-orders" class="section-pane">
+                <!-- Header Banner -->
+                <div class="bg-gradient-to-r from-[#143d10] via-[#1b4e16] to-[#0f330c] rounded-3xl p-6 md:p-8 text-white shadow-xl mb-8 relative overflow-hidden border border-green-800/40">
+                    <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none">
+                        <i class="ph-fill ph-shopping-bag text-[220px]"></i>
+                    </div>
+                    <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                        <div>
+                            <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-green-200 mb-3 border border-white/10">
+                                <i class="ph-fill ph-sparkle text-yellow-300"></i>
+                                <span>نظام إدارة المبيعات والطلبات</span>
+                            </div>
+                            <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">
+                                <i class="ph-fill ph-receipt text-green-300"></i>
+                                <span>طلبات العملاء (Orders)</span>
+                            </h2>
+                            <p class="text-green-100/80 font-bold mt-2 text-sm max-w-xl leading-relaxed">
+                                متابعة أوردرات المتجر لحظة بلحظة، بيانات العملاء، تفاصيل المنتجات والألوان، تكاليف الشحن، وتحديث الحالات والتواصل السريع عبر واتساب.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                            <button onclick="fetchOrders(true)" class="flex-1 md:flex-none bg-white/15 hover:bg-white/25 border border-white/20 text-white px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm">
+                                <i class="ph-bold ph-arrows-clockwise text-lg"></i>
+                                <span>تحديث الطلبات</span>
+                            </button>
+                            <button onclick="exportOrdersToCSV()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-md">
+                                <i class="ph-bold ph-microsoft-excel-logo text-lg"></i>
+                                <span>تصدير Excel</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
+                    <!-- Total Orders -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-receipt"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">إجمالي الطلبات</p>
+                            <h3 class="text-xl md:text-2xl font-black text-gray-900" id="stat-orders-total">0</h3>
+                        </div>
+                    </div>
+                    <!-- New Orders -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4 relative">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-bell-ringing"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">طلبات جديدة</p>
+                            <h3 class="text-xl md:text-2xl font-black text-emerald-600 flex items-center gap-2">
+                                <span id="stat-orders-new">0</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                            </h3>
+                        </div>
+                    </div>
+                    <!-- In Progress / Shipping -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-truck"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">قيد الشحن والتجهيز</p>
+                            <h3 class="text-xl md:text-2xl font-black text-amber-600" id="stat-orders-processing">0</h3>
+                        </div>
+                    </div>
+                    <!-- Revenue -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-green-50 text-green-700 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-money"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">إجمالي المبيعات</p>
+                            <h3 class="text-lg md:text-2xl font-black text-green-700 truncate" id="stat-orders-revenue">0 ج.م</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toolbar (Search & Filter) -->
+                <div class="bg-white p-4 md:p-6 rounded-2xl border border-gray-100 shadow-sm mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto flex-1">
+                        <!-- Search Input -->
+                        <div class="relative w-full sm:w-80">
+                            <i class="ph ph-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                            <input type="text" id="orders-search-input" oninput="renderOrdersTable()" placeholder="ابحث برقم الطلب، اسم العميل، الهاتف، المحافظة..." class="w-full pr-10 pl-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                        </div>
+                        <!-- Status Filter -->
+                        <select id="orders-filter-status" onchange="renderOrdersTable()" class="w-full sm:w-auto px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                            <option value="all">جميع الحالات</option>
+                            <option value="جديد">جديد 🔔</option>
+                            <option value="قيد التجهيز">قيد التجهيز 📦</option>
+                            <option value="تم الشحن">تم الشحن 🚚</option>
+                            <option value="مكتمل">مكتمل ومستلم ✅</option>
+                            <option value="ملغي">ملغي ❌</option>
+                        </select>
+                        <!-- Governorate Filter -->
+                        <select id="orders-filter-gov" onchange="renderOrdersTable()" class="w-full sm:w-auto px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                            <option value="all">جميع المحافظات</option>
+                        </select>
+                        <!-- Date Filter -->
+                        <select id="orders-filter-date" onchange="renderOrdersTable()" class="w-full sm:w-auto px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                            <option value="all">كل الأوقات</option>
+                            <option value="today">طلبات اليوم</option>
+                            <option value="week">آخر 7 أيام</option>
+                            <option value="month">هذا الشهر</option>
+                        </select>
+                    </div>
+                    <!-- Counter Tag -->
+                    <div class="text-xs font-bold text-gray-400 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 shrink-0" id="orders-count-tag">
+                        عرض 0 من 0 طلب
+                    </div>
+                </div>
+
+                <!-- Orders Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="premium-table w-full text-right">
+                            <thead class="bg-gray-50 text-gray-500 text-sm font-bold border-b border-gray-100">
+                                <tr>
+                                    <th class="px-6 py-4 text-right">الطلب والتاريخ</th>
+                                    <th class="px-6 py-4 text-right">العميل والتواصل</th>
+                                    <th class="px-6 py-4 text-right">المبلغ الكلي</th>
+                                    <th class="px-6 py-4 text-center">حالة الطلب</th>
+                                    <th class="px-6 py-4 text-center">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-tbody" class="divide-y divide-gray-50 font-semibold">
+                                <!-- JS Injection -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty State -->
+                    <div id="orders-empty" class="hidden p-12 text-center flex flex-col items-center justify-center gap-3">
+                        <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl">
+                            <i class="ph ph-shopping-bag"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 text-lg">لا توجد طلبات شراء حالياً</h4>
+                        <p class="text-gray-400 text-sm max-w-sm">عندما يقوم أي عميل بطلب منتجات من المتجر ستظهر بياناته، أرقامه، وعنوانه، وتفاصيل أوردره هنا فوراً وبشكل لحظي.</p>
+                    </div>
+                </div>
+            </div> <!-- End of section-orders -->
+            
+            <div id="section-products" class="section-pane hidden">
+                <!-- Dashboard Stats -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="stats-card bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-2xl"><i class="ph-fill ph-package"></i></div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">إجمالي المنتجات</p>
+                        <h3 class="text-2xl font-black text-gray-900" id="stat-total">0</h3>
+                    </div>
+                </div>
+                <div class="stats-card bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-yellow-50 text-yellow-600 flex items-center justify-center text-2xl"><i class="ph-fill ph-star"></i></div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">منتجات مميزة</p>
+                        <h3 class="text-2xl font-black text-gray-900" id="stat-featured">0</h3>
+                    </div>
+                </div>
+                <div class="stats-card bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-2xl"><i class="ph-fill ph-warning-circle"></i></div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">نفذت الكمية</p>
+                        <h3 class="text-2xl font-black text-gray-900" id="stat-out">0</h3>
+                    </div>
+                </div>
+                <div class="stats-card bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-green-50 text-green-600 flex items-center justify-center text-2xl"><i class="ph-fill ph-money"></i></div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">قيمة المخزون</p>
+                        <h3 class="text-2xl font-black text-gray-900" id="stat-value">0 ج.م</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+                <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                    <div class="relative w-full sm:w-64">
+                        <i class="ph ph-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                        <input type="text" id="search-input" placeholder="ابحث باسم المنتج..." class="w-full pr-10 pl-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-sm font-bold">
+                    </div>
+<select id="filter-category" class="w-full sm:w-auto px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-sm font-bold">
+    <option value="all">جميع الأقسام</option>
+    <option value="featured">منتجات مميزة ⭐</option> <option value="home">فوط التنظيف</option>
+    <option value="skin">تنظيف البشرة</option>
+    <option value="perfume">شنط وعطور</option>
+    <option value="natural">منظفات طبيعية</option>
+        <option value="packages">باكدجات</option>
+</select>
+                </div>
+                <button onclick="showForm()" class="w-full md:w-auto btn-premium text-white px-6 py-2.5 rounded-xl font-bold transition shadow-lg flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-plus"></i> إضافة منتج جديد
+                </button>
+            </div>
+
+            <!-- Add/Edit Form -->
+            <div id="product-form-container" class="hidden bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-gray-100 mb-8 transition-all">
+                <div class="flex items-center justify-between mb-6 border-b border-gray-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-green-100 w-10 h-10 rounded-full flex items-center justify-center"><i class="ph-fill ph-package text-xl text-green-700"></i></div>
+                        <h3 id="form-title" class="text-xl font-black text-gray-800">إضافة منتج جديد</h3>
+                    </div>
+                    <button onclick="hideForm()" class="text-gray-400 hover:text-red-500"><i class="ph ph-x text-2xl"></i></button>
+                </div>
+
+                <form id="product-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <input type="hidden" id="product-id">
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">اسم المنتج *</label>
+                        <input type="text" id="p-name" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition font-bold">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">السعر (جنيه) *</label>
+                        <input type="number" id="p-price" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition font-bold text-left" dir="ltr">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">القسم *</label>
+<select id="p-category" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition font-bold">
+    <option value="" disabled selected>اختر القسم *</option>
+    <option value="featured">منتجات مميزة ⭐</option>
+    <option value="home">فوط التنظيف</option>
+    <option value="skin">تنظيف البشرة</option>
+    <option value="perfume">شنط وعطور</option>
+    <option value="natural">منظفات طبيعية</option>
+    <option value="packages">باكدجات</option>
+</select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">المخزون (الكمية المتاحة) *</label>
+                        <input type="number" id="p-stock" required min="0" value="1" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition font-bold text-left" dir="ltr">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">مدير الصور (إضافة، ترتيب، حذف)</label>
+                        
+                        <!-- Image Uploader UI -->
+                        <div class="bg-gray-50 border-2 border-dashed border-green-200 rounded-2xl p-6 text-center hover:bg-green-50 transition-colors cursor-pointer relative" id="drop-zone">
+                            <input type="file" id="p-image" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" title="اختر صور">
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <div class="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center text-green-600 mb-2">
+                                    <i class="ph-bold ph-upload-simple text-2xl"></i>
+                                </div>
+                                <h4 class="font-bold text-gray-800">اضغط أو اسحب الصور هنا للرفع</h4>
+                                <p class="text-xs text-gray-500 font-semibold">يتم ضغط الصور تلقائياً قبل الرفع لتوفير المساحة</p>
+                            </div>
+                        </div>
+
+                        <!-- Image Preview Grid (Sortable) -->
+                        <div id="image-preview-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 mt-4 empty:hidden">
+                            <!-- Thumbnails will be rendered here -->
+                        </div>
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">وصف المنتج</label>
+                        <textarea id="p-desc" rows="3" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition font-semibold"></textarea>
+                    </div>
+
+                    <!-- Color Variations Toggle -->
+                    <div class="md:col-span-2 bg-gray-50/50 p-4 rounded-xl border border-gray-100 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-bold text-gray-800 text-sm">تفعيل تعدد الألوان (Enable Color Variations)</h4>
+                            <p class="text-xs text-gray-400 font-semibold mt-1">تفعيل هذا الخيار يتيح للمنتج ألواناً متعددة لكل منها صور ومخزون وأسعار مستقلة</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="p-has-variations" class="sr-only peer" onchange="toggleVariationsSection(this.checked)">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-700"></div>
+                        </label>
+                    </div>
+
+                    <!-- Variations Manager Section -->
+                    <div id="variations-section" class="md:col-span-2 hidden bg-gray-100/30 p-6 rounded-2xl border border-gray-200/60 mt-2">
+                        <div class="flex items-center justify-between mb-4 border-b border-gray-200/50 pb-3">
+                            <h4 class="font-extrabold text-gray-800 text-base flex items-center gap-2">
+                                <i class="ph-fill ph-palette text-green-700"></i> إدارة ألوان المنتج وتفاصيلها
+                            </h4>
+                            <button type="button" onclick="addVariationRow()" class="flex items-center gap-2 text-green-700 hover:text-white hover:bg-green-700 font-bold text-xs bg-white px-3 py-2 rounded-lg border border-green-200 transition">
+                                <i class="ph-bold ph-plus"></i> إضافة لون جديد
+                            </button>
+                        </div>
+                        <div id="variations-container" class="space-y-4 mb-4">
+                            <!-- JS will inject variation rows here -->
+                        </div>
+                    </div>
+
+
+
+                    <div class="md:col-span-2 flex gap-3 pt-4 border-t border-gray-100">
+                        <button type="submit" class="flex-1 sm:flex-none btn-premium text-white px-8 py-3.5 rounded-xl font-bold transition shadow-lg flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-floppy-disk text-xl"></i> حفظ التغييرات
+                        </button>
+                        <button type="button" onclick="hideForm()" class="flex-1 sm:flex-none bg-gray-100 text-gray-700 px-8 py-3.5 rounded-xl font-bold hover:bg-gray-200 transition">
+                            إلغاء
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Products Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="premium-table w-full text-right whitespace-nowrap">
+                        <thead class="bg-gray-50 text-gray-500 text-sm font-bold border-b border-gray-100">
+                            <tr>
+                                <th class="px-6 py-4">المنتج</th>
+                                <th class="px-6 py-4">السعر</th>
+                                <th class="px-6 py-4">القسم</th>
+                                <th class="px-6 py-4 text-center">المخزون</th>
+                                <th class="px-6 py-4 text-center">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-tbody" class="divide-y divide-gray-50 font-semibold">
+                            <!-- JS Injection -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            </div> <!-- End of section-products -->
+
+            <!-- Featured Products Section -->
+            <div id="section-featured" class="section-pane hidden">
+                <!-- Featured Banner -->
+                <div class="bg-gradient-to-r from-yellow-50 to-amber-50 rounded-3xl p-6 md:p-8 border border-yellow-100 shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div>
+                        <h2 class="text-2xl font-black text-amber-900 flex items-center gap-2">
+                            <i class="ph-fill ph-star text-amber-500"></i> إدارة المنتجات المميزة
+                        </h2>
+                        <p class="text-amber-800/80 font-bold mt-2 text-sm leading-relaxed">
+                            هنا يمكنك إدارة وتحديد المنتجات التي تظهر في الواجهة الرئيسية للموقع لزيادة المبيعات والترويج لها.
+                        </p>
+                    </div>
+                    <div class="stats-card bg-white px-6 py-4 rounded-2xl border border-yellow-200/60 shadow-sm flex items-center gap-3 shrink-0">
+                        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="ph-fill ph-star"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500 text-xs font-bold">العدد الحالي</p>
+                            <h4 class="text-xl font-black text-gray-900" id="featured-count-badge">0</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add to Featured Search Toolbar -->
+                <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm mb-8 relative">
+                    <label class="block text-sm font-bold text-gray-700 mb-3">البحث وإضافة منتج إلى المنتجات المميزة</label>
+                    <div class="relative max-w-2xl">
+                        <i class="ph ph-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl"></i>
+                        <input type="text" id="featured-search-add" placeholder="🔍 اكتب اسم المنتج للبحث وإضافته إلى المنتجات المميزة..." class="w-full pr-12 pl-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-base font-bold transition-all" autocomplete="off">
+                        
+                        <!-- Results Dropdown -->
+                        <div id="featured-search-results" class="absolute z-50 w-full bg-white rounded-xl shadow-xl border border-gray-200 mt-2 max-h-64 overflow-y-auto hidden">
+                            <!-- JS Injection -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Featured Products Grid -->
+                <div id="featured-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 auto-rows-fr">
+                    <!-- JS Injection -->
+                </div>
+            </div>
+            
+            <!-- ==================== Team Applications Section ==================== -->
+            <div id="section-applications" class="section-pane hidden">
+                <!-- Header Banner -->
+                <div class="bg-gradient-to-r from-emerald-900 via-green-800 to-teal-900 rounded-3xl p-6 md:p-8 text-white shadow-lg mb-8 relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none">
+                        <i class="ph-fill ph-users-three text-[200px]"></i>
+                    </div>
+                    <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                        <div>
+                            <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-green-200 mb-3 border border-white/10">
+                                <i class="ph-fill ph-sparkle text-yellow-300"></i>
+                                <span>فريق عمل أسماء محمد</span>
+                            </div>
+                            <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">
+                                <i class="ph-fill ph-users-three text-green-300"></i>
+                                <span>طلبات الانضمام إلى الفريق</span>
+                            </h2>
+                            <p class="text-green-100/80 font-bold mt-2 text-sm max-w-xl leading-relaxed">
+                                متابعة بيانات المتقدمات، مواعيد التسجيل، والجاهزية، مع إمكانية التواصل الفوري عبر واتساب وتحديد حالة كل متقدمة.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                            <button onclick="fetchApplications(true)" class="flex-1 md:flex-none bg-white/15 hover:bg-white/25 border border-white/20 text-white px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm">
+                                <i class="ph-bold ph-arrows-clockwise text-lg"></i>
+                                <span>تحديث</span>
+                            </button>
+                            <button onclick="exportApplicationsToCSV()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-md">
+                                <i class="ph-bold ph-microsoft-excel-logo text-lg"></i>
+                                <span>تصدير Excel</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
+                    <!-- Total -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-users-three"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">إجمالي الطلبات</p>
+                            <h3 class="text-xl md:text-2xl font-black text-gray-900" id="stat-app-total">0</h3>
+                        </div>
+                    </div>
+                    <!-- New / Pending -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4 relative">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-bell-ringing"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">طلبات جديدة</p>
+                            <h3 class="text-xl md:text-2xl font-black text-emerald-600 flex items-center gap-2">
+                                <span id="stat-app-new">0</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                            </h3>
+                        </div>
+                    </div>
+                    <!-- Contacted -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-chats-circle"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">تم التواصل</p>
+                            <h3 class="text-xl md:text-2xl font-black text-amber-600" id="stat-app-contacted">0</h3>
+                        </div>
+                    </div>
+                    <!-- Accepted -->
+                    <div class="stats-card bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-green-50 text-green-700 flex items-center justify-center text-xl md:text-2xl shrink-0">
+                            <i class="ph-fill ph-check-circle"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-gray-500 text-xs md:text-sm font-bold truncate">تم قبولهن للفريق</p>
+                            <h3 class="text-xl md:text-2xl font-black text-green-700" id="stat-app-accepted">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toolbar (Search & Filter) -->
+                <div class="bg-white p-4 md:p-6 rounded-2xl border border-gray-100 shadow-sm mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto flex-1">
+                        <!-- Search Input -->
+                        <div class="relative w-full sm:w-72">
+                            <i class="ph ph-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                            <input type="text" id="app-search-input" oninput="renderApplicationsTable()" placeholder="ابحث بالاسم، المحافظة، الهاتف..." class="w-full pr-10 pl-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                        </div>
+                        <!-- Status Filter -->
+                        <select id="app-filter-status" onchange="renderApplicationsTable()" class="w-full sm:w-auto px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                            <option value="all">جميع الحالات</option>
+                            <option value="جديد">جديد 🔔</option>
+                            <option value="تم التواصل">تم التواصل 💬</option>
+                            <option value="مقبول">مقبول 🌟</option>
+                            <option value="مؤجل">مؤجل ⏳</option>
+                            <option value="مرفوض">مرفوض ❌</option>
+                        </select>
+                        <!-- Date Filter -->
+                        <select id="app-filter-date" onchange="renderApplicationsTable()" class="w-full sm:w-auto px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold transition">
+                            <option value="all">كل الأوقات</option>
+                            <option value="today">اليوم فقط</option>
+                            <option value="week">آخر 7 أيام</option>
+                            <option value="month">هذا الشهر</option>
+                        </select>
+                    </div>
+                    <!-- Counter Tag -->
+                    <div class="text-xs font-bold text-gray-400 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 shrink-0" id="app-count-tag">
+                        عرض 0 من 0 طلب
+                    </div>
+                </div>
+
+                <!-- Applications Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="premium-table w-full text-right whitespace-nowrap">
+                            <thead class="bg-gray-50 text-gray-500 text-sm font-bold border-b border-gray-100">
+                                <tr>
+                                    <th class="px-6 py-4">المتقدمة</th>
+                                    <th class="px-6 py-4">الهاتف / واتساب</th>
+                                    <th class="px-6 py-4">توقيت التسجيل</th>
+                                    <th class="px-6 py-4 text-center">الحالة</th>
+                                    <th class="px-6 py-4 text-center">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applications-tbody" class="divide-y divide-gray-50 font-semibold">
+                                <!-- JS Injection -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty State -->
+                    <div id="applications-empty" class="hidden p-12 text-center flex flex-col items-center justify-center gap-3">
+                        <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl">
+                            <i class="ph ph-tray"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 text-lg">لا توجد طلبات انضمام حالياً</h4>
+                        <p class="text-gray-400 text-sm max-w-sm">عندما تسجل أي متقدمة في صفحة الانضمام للفريق ستظهر بياناتها وتوقيت تسجيلها هنا مباشرة وبشكل فوري.</p>
+                    </div>
+                </div>
+            </div> <!-- End of section-applications -->
+        </main>
+    </div> <!-- End of Main Content Area -->
+
+    <!-- ==================== Applicant Detail Modal ==================== -->
+    <div id="app-detail-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+                <div class="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-3xl overflow-hidden my-8">
+                    <!-- Modal Header -->
+                    <div class="bg-gradient-to-l from-emerald-900 to-green-800 p-6 text-white flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center text-2xl font-black" id="modal-app-avatar">
+                                أ
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-black text-white" id="modal-app-name">أسماء محمد</h3>
+                                <div class="flex items-center gap-3 text-xs text-green-200 mt-1 font-bold">
+                                    <span id="modal-app-gov"><i class="ph-fill ph-map-pin"></i> القاهرة</span>
+                                    <span>•</span>
+                                    <span id="modal-app-age"><i class="ph-fill ph-cake"></i> 25 سنة</span>
+                                    <span>•</span>
+                                    <span id="modal-app-time"><i class="ph-fill ph-clock"></i> توقيت التسجيل</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="closeApplicationModal()" class="text-white/70 hover:text-white p-2 rounded-xl hover:bg-white/10 transition">
+                            <i class="ph ph-x text-2xl"></i>
+                        </button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 md:p-8 space-y-6 max-h-[75vh] overflow-y-auto">
+                        <!-- Quick Contact & Status Bar -->
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <a id="modal-wa-btn" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition flex items-center gap-2 shadow-sm">
+                                    <i class="ph-fill ph-whatsapp-logo text-lg"></i>
+                                    <span>محادثة واتساب مباشرة</span>
+                                </a>
+                                <a id="modal-call-btn" href="#" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2.5 rounded-xl font-bold text-sm transition flex items-center gap-2">
+                                    <i class="ph-fill ph-phone-call text-lg"></i>
+                                    <span>اتصال</span>
+                                </a>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-gray-500">حالة الطلب:</span>
+                                <select id="modal-status-select" onchange="updateApplicationStatusFromModal(this.value)" class="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <option value="جديد">جديد 🔔</option>
+                                    <option value="تم التواصل">تم التواصل 💬</option>
+                                    <option value="مقبول">مقبول 🌟</option>
+                                    <option value="مؤجل">مؤجل ⏳</option>
+                                    <option value="مرفوض">مرفوض ❌</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Questions & Answers Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Hours -->
+                            <div class="bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
+                                <span class="text-xs font-bold text-gray-400 block mb-1">
+                                    <i class="ph-fill ph-clock-countdown text-emerald-600"></i> عدد ساعات العمل اليومية
+                                </span>
+                                <h4 class="font-extrabold text-gray-800 text-base" id="modal-app-hours">-</h4>
+                            </div>
+
+                            <!-- 2h reply -->
+                            <div class="bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
+                                <span class="text-xs font-bold text-gray-400 block mb-1">
+                                    <i class="ph-fill ph-chats text-emerald-600"></i> الاستعداد للرد خلال ساعتين
+                                </span>
+                                <h4 class="font-extrabold text-gray-800 text-base" id="modal-app-reply">-</h4>
+                            </div>
+
+                            <!-- 24h commitment -->
+                            <div class="bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
+                                <span class="text-xs font-bold text-gray-400 block mb-1">
+                                    <i class="ph-fill ph-calendar-check text-emerald-600"></i> تنفيذ مهمة خلال 24 ساعة
+                                </span>
+                                <h4 class="font-extrabold text-gray-800 text-base" id="modal-app-commit">-</h4>
+                            </div>
+
+                            <!-- Weekly training -->
+                            <div class="bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
+                                <span class="text-xs font-bold text-gray-400 block mb-1">
+                                    <i class="ph-fill ph-video-camera text-emerald-600"></i> حضور تدريب أونلاين أسبوعي
+                                </span>
+                                <h4 class="font-extrabold text-gray-800 text-base" id="modal-app-training">-</h4>
+                            </div>
+                        </div>
+
+                        <!-- Previous experience -->
+                        <div class="bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
+                            <span class="text-xs font-bold text-gray-400 block mb-1">
+                                <i class="ph-fill ph-briefcase text-emerald-600"></i> هل بدأتِ شغلاً أونلاين ومكملتيش ولماذا؟
+                            </span>
+                            <p class="font-bold text-gray-800 text-sm whitespace-pre-wrap leading-relaxed" id="modal-app-experience">-</p>
+                        </div>
+
+                        <!-- Goal -->
+                        <div class="bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
+                            <span class="text-xs font-bold text-gray-400 block mb-1">
+                                <i class="ph-fill ph-target text-emerald-600"></i> هدف الانضمام للفريق
+                            </span>
+                            <p class="font-bold text-gray-800 text-sm whitespace-pre-wrap leading-relaxed" id="modal-app-goal">-</p>
+                        </div>
+
+                        <!-- Reason to choose (Golden Highlight Card) -->
+                        <div class="bg-gradient-to-r from-amber-50 to-yellow-50 p-5 rounded-2xl border border-amber-200">
+                            <span class="text-xs font-black text-amber-800 block mb-2 flex items-center gap-1">
+                                <i class="ph-fill ph-star text-amber-500"></i> سبب يخليني أختاركِ ضمن الفريق:
+                            </span>
+                            <p class="font-extrabold text-amber-950 text-base whitespace-pre-wrap leading-relaxed" id="modal-app-reason">-</p>
+                        </div>
+
+                        <!-- Registration Time Full Box -->
+                        <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-100 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                                    <i class="ph-fill ph-calendar-plus"></i>
+                                </div>
+                                <div>
+                                    <span class="text-xs font-bold text-emerald-800 block">تاريخ وتوقيت إرسال النموذج:</span>
+                                    <span class="text-sm font-black text-emerald-950" id="modal-app-full-time">-</span>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-3 py-1 rounded-full" id="modal-app-rel-time">-</span>
+                        </div>
+
+                        <!-- Admin Notes Section -->
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                            <label class="block text-xs font-bold text-gray-700 mb-2 flex items-center gap-1">
+                                <i class="ph-fill ph-note-pencil text-emerald-600"></i> ملاحظات الإدارة والمتابعة (خاصة بكِ فقط)
+                            </label>
+                            <textarea id="modal-app-notes" rows="2" placeholder="اكتبي أي ملاحظات للمتابعة (مثلاً: تم الاتصال، متحمسة، موعد المقابلة...)" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                            <div class="flex justify-end mt-2">
+                                <button onclick="saveApplicationNoteFromModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="ph-bold ph-floppy-disk"></i>
+                                    <span>حفظ الملاحظة</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="bg-gray-50 px-6 py-4 border-t border-gray-100 flex items-center justify-between">
+                        <button onclick="deleteApplicationFromModal()" class="text-red-500 hover:text-red-700 hover:bg-red-50 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                            <i class="ph-bold ph-trash"></i>
+                            <span>حذف هذا الطلب</span>
+                        </button>
+                        <button onclick="closeApplicationModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-2 rounded-xl font-bold text-sm transition">
+                            إغلاق
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+    <!-- ==================== Order Detail Modal (نافذة تفاصيل الأوردر الكاملة) ==================== -->
+    <div id="order-detail-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-4xl overflow-hidden my-8">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-l from-[#143d10] via-[#1b4e16] to-[#0f330c] p-6 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center text-2xl font-black" id="modal-order-avatar">
+                        <i class="ph-fill ph-receipt text-2xl text-green-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xl font-black text-white" id="modal-order-id">ORD-000000</h3>
+                            <span id="modal-order-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/30 text-emerald-200 border border-emerald-400/30">جديد</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-green-200 mt-1 font-bold">
+                            <span id="modal-order-customer-name"><i class="ph-fill ph-user"></i> اسم العميل</span>
+                            <span>•</span>
+                            <span id="modal-order-time"><i class="ph-fill ph-clock"></i> وقت الطلب</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="closeOrderModal()" class="text-white/70 hover:text-white p-2 rounded-xl hover:bg-white/10 transition">
+                    <i class="ph ph-x text-2xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 md:p-8 space-y-6 max-h-[75vh] overflow-y-auto">
+                <!-- Quick Contact & Status Bar -->
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <a id="modal-order-wa-btn" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition flex items-center gap-2 shadow-sm">
+                            <i class="ph-fill ph-whatsapp-logo text-lg"></i>
+                            <span>واتساب العميل ببيانات الطلب</span>
+                        </a>
+                        <a id="modal-order-call-btn" href="#" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2.5 rounded-xl font-bold text-sm transition flex items-center gap-2">
+                            <i class="ph-fill ph-phone-call text-lg"></i>
+                            <span>اتصال هاتف</span>
+                        </a>
+                        <button onclick="printOrderInvoiceFromModal()" class="bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 px-4 py-2.5 rounded-xl font-bold text-sm transition flex items-center gap-2 shadow-sm">
+                            <i class="ph-fill ph-printer text-lg"></i>
+                            <span>طباعة الفاتورة</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-gray-500">حالة الطلب:</span>
+                        <select id="modal-order-status-select" onchange="updateOrderStatusFromModal(this.value)" class="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <option value="جديد">جديد 🔔</option>
+                            <option value="قيد التجهيز">قيد التجهيز 📦</option>
+                            <option value="تم الشحن">تم الشحن 🚚</option>
+                            <option value="مكتمل">مكتمل ومستلم ✅</option>
+                            <option value="ملغي">ملغي ❌</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Customer & Delivery Info Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Customer Details Card -->
+                    <div class="bg-gray-50/80 p-5 rounded-2xl border border-gray-100 space-y-3">
+                        <h4 class="font-black text-gray-800 text-sm flex items-center gap-2 border-b border-gray-200/60 pb-2">
+                            <i class="ph-fill ph-user-circle text-emerald-600 text-lg"></i> بيانات العميل
+                        </h4>
+                        <div class="text-xs space-y-2 font-bold text-gray-700">
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-400">الاسم بالكامل:</span>
+                                <span class="text-gray-900 font-extrabold text-sm" id="modal-cust-name">-</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-400">رقم الهاتف الأساسي:</span>
+                                <span class="text-gray-900 font-extrabold" dir="ltr" id="modal-cust-phone">-</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-400">رقم هاتف إضافي:</span>
+                                <span class="text-gray-700" dir="ltr" id="modal-cust-phone2">-</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-400">البريد الإلكتروني:</span>
+                                <span class="text-gray-700" dir="ltr" id="modal-cust-email">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Delivery & Address Card -->
+                    <div class="bg-gray-50/80 p-5 rounded-2xl border border-gray-100 space-y-3">
+                        <h4 class="font-black text-gray-800 text-sm flex items-center gap-2 border-b border-gray-200/60 pb-2">
+                            <i class="ph-fill ph-map-pin-line text-emerald-600 text-lg"></i> بيانات الشحن والتوصيل
+                        </h4>
+                        <div class="text-xs space-y-2 font-bold text-gray-700">
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-400">المحافظة:</span>
+                                <span class="text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md font-black" id="modal-cust-gov">-</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block mb-1">العنوان بالتفصيل:</span>
+                                <p class="text-gray-900 font-extrabold text-sm bg-white p-2.5 rounded-xl border border-gray-200/60 leading-relaxed" id="modal-cust-address">-</p>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-400">طريقة الدفع:</span>
+                                <span class="text-gray-900 font-extrabold flex items-center gap-1">
+                                    <i class="ph-fill ph-money text-emerald-600"></i>
+                                    <span id="modal-cust-payment">الدفع عند الاستلام (كاش)</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Notes (if any) -->
+                <div id="modal-order-notes-container" class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                    <span class="text-xs font-black text-amber-900 block mb-1 flex items-center gap-1.5">
+                        <i class="ph-fill ph-note text-amber-600 text-base"></i> ملاحظات العميل على الطلب:
+                    </span>
+                    <p class="font-bold text-amber-950 text-sm leading-relaxed" id="modal-order-notes">-</p>
+                </div>
+
+                <!-- Products Table in Order -->
+                <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+                    <div class="bg-gray-50 p-4 border-b border-gray-200 flex items-center justify-between">
+                        <h4 class="font-black text-gray-800 text-sm flex items-center gap-2">
+                            <i class="ph-fill ph-package text-emerald-600 text-lg"></i> قائمة المنتجات المطلوبة
+                        </h4>
+                        <span class="text-xs font-bold text-gray-500 bg-white px-2.5 py-1 rounded-lg border border-gray-200" id="modal-order-items-count">0 منتجات</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-gray-50/50 text-gray-500 text-xs font-bold border-b border-gray-100">
+                                <tr>
+                                    <th class="p-3">المنتج</th>
+                                    <th class="p-3">اللون المختار</th>
+                                    <th class="p-3 text-center">الكمية</th>
+                                    <th class="p-3 text-center">سعر الوحدة</th>
+                                    <th class="p-3 text-left">الإجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modal-order-items-tbody" class="divide-y divide-gray-100 font-semibold">
+                                <!-- Injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Financial Summary Box -->
+                <div class="bg-gradient-to-br from-green-50 to-emerald-50/60 p-5 rounded-2xl border border-emerald-100 space-y-2.5">
+                    <div class="flex justify-between items-center text-sm font-bold text-gray-600">
+                        <span>إجمالي المنتجات (Subtotal):</span>
+                        <span class="text-gray-900" id="modal-order-subtotal">0 جنيه</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm font-bold text-gray-600">
+                        <span>تكلفة التوصيل والشحن:</span>
+                        <span class="text-gray-900" id="modal-order-shipping">0 جنيه</span>
+                    </div>
+                    <div class="border-t border-emerald-200/60 pt-2.5 flex justify-between items-center">
+                        <div>
+                            <span class="font-black text-emerald-950 text-base block">الإجمالي الكلي المطلوب تحصيله:</span>
+                            <span class="text-xs font-bold text-emerald-700">شامل قيمة المنتجات ومصاريف الشحن</span>
+                        </div>
+                        <span class="font-black text-2xl text-emerald-800" id="modal-order-total">0 جنيه</span>
+                    </div>
+                </div>
+
+                <!-- Internal Admin Notes -->
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                    <label class="block text-xs font-bold text-gray-700 mb-2 flex items-center gap-1">
+                        <i class="ph-fill ph-note-pencil text-emerald-600"></i> ملاحظات الإدارة على الأوردر (خاصة بكِ فقط)
+                    </label>
+                    <textarea id="modal-order-admin-notes" rows="2" placeholder="اكتبي أي ملاحظات عن هذا الطلب (مثلاً: تم التأكيد، العميل طلب التوصيل بعد الساعة 5، تم تجهيز الطرد...)" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                    <div class="flex justify-end mt-2">
+                        <button onclick="saveOrderAdminNoteFromModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="ph-bold ph-floppy-disk"></i>
+                            <span>حفظ الملاحظة</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-gray-50 px-6 py-4 border-t border-gray-100 flex items-center justify-between">
+                <button onclick="deleteOrderFromModal()" class="text-red-500 hover:text-red-700 hover:bg-red-50 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="ph-bold ph-trash"></i>
+                    <span>حذف هذا الطلب</span>
+                </button>
+                <div class="flex items-center gap-3">
+                    <button onclick="printOrderInvoiceFromModal()" class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 px-5 py-2 rounded-xl font-bold text-sm transition flex items-center gap-1.5">
+                        <i class="ph-bold ph-printer"></i>
+                        <span>طباعة الفاتورة</span>
+                    </button>
+                    <button onclick="closeOrderModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-2 rounded-xl font-bold text-sm transition">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script src="admin.js"></script>
+</body>
+</html>

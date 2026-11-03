@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
@@ -816,106 +816,163 @@ src="https://www.facebook.com/tr?id=1663822478053887&ev=PageView&noscript=1"
                 }
             }, 30);
 
-            // إرسال الإيميل عبر EmailJS
-            emailjs.send('service_d6kjesk', 'template_4adtl9t', emailParams)
-                .then(async function(response) {
-                    console.log('Success:', response);
-                    
-                    // إيقاف مؤشر التحميل
-                    clearInterval(interval);
-                    loadingBar.style.width = '100%';
-                    loadingText.innerText = 'تم استلام طلبك بنجاح!';
-                    successIcon.style.display = 'flex';
-                    
-                    // الاحتفاظ بنسخة من المنتجات قبل تصفير السلة
-                    const orderedProducts = window.CartSystem ? [...window.CartSystem.items] : [...cart];
-                    
-                    // مسح السلة
-                    if (window.CartSystem) {
-                        window.CartSystem.items = [];
-                        window.CartSystem.save();
-                    }
-                    
-                    // خصم المخزون من قاعدة البيانات
+            // إرسال الإيميل عبر EmailJS وتسجيل الطلب
+            // إنشاء كود الطلب وتجهيز بيانات الطلب الشاملة
+            const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+            const nowIso = new Date().toISOString();
+            const orderedProducts = window.CartSystem ? [...window.CartSystem.items] : [...cart];
+
+            // تفاصيل المنتجات المشتراة بدقة متناهية (الاسم، السعر، الكمية، واللون المختار إن وجد)
+            const orderItems = orderedProducts.map(item => ({
+                id: item.id || '',
+                name: item.name || 'منتج',
+                price: parseFloat(item.price) || 0,
+                quantity: parseInt(item.quantity) || 1,
+                selectedColor: item.selectedColor ? {
+                    name: item.selectedColor.name,
+                    code: item.selectedColor.code
+                } : null,
+                image: item.image || '',
+                itemTotal: (parseFloat(item.price) || 0) * (parseInt(item.quantity) || 1)
+            }));
+
+            const orderRecord = {
+                id: orderId,
+                created_at: nowIso,
+                customer_name: formData.fullName,
+                customer_email: formData.email,
+                customer_phone: formData.phone,
+                customer_phone2: formData.additionalPhone !== 'لا يوجد' ? formData.additionalPhone : '',
+                governorate: formData.governorate,
+                address: formData.address,
+                notes: formData.notes !== 'لا توجد ملاحظات' ? formData.notes : '',
+                payment_method: 'الدفع عند الاستلام (كاش)',
+                items: orderItems,
+                subtotal: subtotal,
+                shipping_cost: selectedShippingPrice,
+                total: total,
+                status: 'جديد',
+                admin_notes: ''
+            };
+
+            // 1. حفظ فوري في التخزين المحلي لضمان عدم ضياع أي طلب تحت أي ظرف
+            try {
+                const localOrders = JSON.parse(localStorage.getItem('asmaa_orders') || '[]');
+                localOrders.unshift(orderRecord);
+                localStorage.setItem('asmaa_orders', JSON.stringify(localOrders));
+            } catch(locErr) {
+                console.warn('LocalStorage order save notice:', locErr);
+            }
+
+            // بث فوري فائق السرعة عبر المتصفح للوحة التحكم (0ms زمن استجابة)
+            try {
+                if (typeof BroadcastChannel !== 'undefined') {
+                    const bc = new BroadcastChannel('asmaa_ecoway_live_sync');
+                    bc.postMessage({ type: 'new_order', id: orderId, name: formData.fullName });
+                }
+            } catch(bcErr) {}
+
+            // 2. حفظ الطلب سحابياً في Supabase (جدول orders)
+            (async function() {
+                try {
                     if (window.supabase) {
+                        const sb = window.supabase.createClient('https://oybviqlrlsprjrhjftvs.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95YnZpcWxybHNwcmpyaGpmdHZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5ODgyMzAsImV4cCI6MjA5MjU2NDIzMH0.rPDNAZe9DNTi3eQd3L_lnLrEgQ8g8uwr6GAWhnydVIc');
+                        const { error: sbOrderError } = await sb.from('orders').insert([orderRecord]);
+                        if (sbOrderError) {
+                            console.warn('Supabase orders insert notice:', sbOrderError.message);
+                        }
+
+                        // بث فوري سحابي عبر WebSockets لجميع الأجهزة النشطة
                         try {
-                            const sb = window.supabase.createClient('https://oybviqlrlsprjrhjftvs.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95YnZpcWxybHNwcmpyaGpmdHZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5ODgyMzAsImV4cCI6MjA5MjU2NDIzMH0.rPDNAZe9DNTi3eQd3L_lnLrEgQ8g8uwr6GAWhnydVIc');
-                            for (const item of orderedProducts) {
-                                const baseId = item.productId || item.id.split('_')[0];
-                                if (baseId && baseId !== '99') {
-                                    if (item.selectedColor) {
-                                        // Product with variations
-                                        const { data } = await sb.from('products').select('stock, description').eq('id', baseId).single();
-                                        if (data) {
-                                            const desc = data.description || '';
-                                            const parts = desc.split('===COLOR_VARIATIONS_JSON===');
-                                            if (parts.length > 1) {
-                                                try {
-                                                    const variations = JSON.parse(parts[1].trim());
-                                                    const v = variations.find(x => x.name === item.selectedColor.name);
-                                                    if (v) {
-                                                        v.stock = Math.max(0, v.stock - (item.quantity || 1));
-                                                        const newOverallStock = Math.max(0, (data.stock || 0) - (item.quantity || 1));
-                                                        const newDesc = `${parts[0].trim()}\n\n===COLOR_VARIATIONS_JSON===\n${JSON.stringify(variations)}`;
-                                                        await sb.from('products').update({ stock: newOverallStock, description: newDesc }).eq('id', baseId);
-                                                    }
-                                                } catch(err) { console.error(err); }
-                                            }
+                            const streamChannel = sb.channel('asmaa_live_stream_channel');
+                            streamChannel.subscribe((status) => {
+                                if (status === 'SUBSCRIBED') {
+                                    streamChannel.send({
+                                        type: 'broadcast',
+                                        event: 'new_order',
+                                        payload: { id: orderId, name: formData.fullName }
+                                    });
+                                }
+                            });
+                        } catch(stErr) {}
+                    }
+                } catch(sbErr) {
+                    console.warn('Supabase order insert error:', sbErr);
+                }
+
+                // 3. خصم المخزون من قاعدة البيانات
+                try {
+                    if (window.supabase) {
+                        const sb = window.supabase.createClient('https://oybviqlrlsprjrhjftvs.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95YnZpcWxybHNwcmpyaGpmdHZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5ODgyMzAsImV4cCI6MjA5MjU2NDIzMH0.rPDNAZe9DNTi3eQd3L_lnLrEgQ8g8uwr6GAWhnydVIc');
+                        for (const item of orderedProducts) {
+                            const baseId = item.productId || (item.id ? item.id.split('_')[0] : null);
+                            if (baseId && baseId !== '99') {
+                                if (item.selectedColor) {
+                                    const { data } = await sb.from('products').select('stock, description').eq('id', baseId).single();
+                                    if (data) {
+                                        const desc = data.description || '';
+                                        const parts = desc.split('===COLOR_VARIATIONS_JSON===');
+                                        if (parts.length > 1) {
+                                            try {
+                                                const variations = JSON.parse(parts[1].trim());
+                                                const v = variations.find(x => x.name === item.selectedColor.name);
+                                                if (v) {
+                                                    v.stock = Math.max(0, (v.stock || 0) - (item.quantity || 1));
+                                                    const newOverallStock = Math.max(0, (data.stock || 0) - (item.quantity || 1));
+                                                    const newDesc = `${parts[0].trim()}\n\n===COLOR_VARIATIONS_JSON===\n${JSON.stringify(variations)}`;
+                                                    await sb.from('products').update({ stock: newOverallStock, description: newDesc }).eq('id', baseId);
+                                                }
+                                            } catch(err) { console.error(err); }
                                         }
-                                    } else {
-                                        // Standard product
-                                        const { data } = await sb.from('products').select('stock').eq('id', baseId).single();
-                                        if (data && data.stock !== null) {
-                                            const newStock = Math.max(0, data.stock - (item.quantity || 1));
-                                            await sb.from('products').update({ stock: newStock }).eq('id', baseId);
-                                        }
+                                    }
+                                } else {
+                                    const { data } = await sb.from('products').select('stock').eq('id', baseId).single();
+                                    if (data && data.stock !== null) {
+                                        const newStock = Math.max(0, data.stock - (item.quantity || 1));
+                                        await sb.from('products').update({ stock: newStock }).eq('id', baseId);
                                     }
                                 }
                             }
-                        } catch(e) { console.error('Error updating stock', e); }
+                        }
                     }
-                    
-                    // تخزين بيانات الطلب في localStorage لصفحة النجاح
-                    localStorage.setItem('lastOrder', JSON.stringify({
-                        ...formData,
-                        orderId: emailParams.order_id,
-                        date: emailParams.order_date,
-                        products: orderedProducts,
-                        subtotal: subtotal,
-                        shipping: selectedShippingPrice,
-                        total: total
-                    }));
-                    
-                    // التوجيه إلى صفحة النجاح بعد ثانيتين
-                    setTimeout(() => {
-                        window.location.href = 'index.html';
-                    }, 2000);
-                })
-                .catch(function(error) {
-                    console.error('Error:', error);
-                    
-                    // إيقاف مؤشر التحميل
-                    clearInterval(interval);
-                    loadingBar.style.width = '0%';
-                    loadingText.innerText = 'حدث خطأ!';
-                    successIcon.style.display = 'none';
-                    
-                    // عرض رسالة الخطأ
-                    loadingError.style.display = 'block';
-                    loadingError.innerHTML = `
-                        <i class="ph-fill ph-warning-circle text-xl"></i>
-                        <p class="mt-2">عذراً، حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.</p>
-                        <p class="text-sm mt-1">${error.text || 'خطأ في الاتصال'}</p>
-                        <button onclick="location.reload()" class="mt-3 bg-brand-dark text-white px-4 py-2 rounded-lg text-sm">
-                            إعادة المحاولة
-                        </button>
-                    `;
-                    
-                    // إخفاء التحميل بعد 3 ثواني
-                    setTimeout(() => {
-                        overlay.classList.remove('active');
-                    }, 3000);
-                });
+                } catch(e) { console.error('Error updating stock', e); }
+
+                // 4. إشعار إضافي اختياري عبر EmailJS في الخلفية (لا يعطل نجاح الطلب إذا تعذر)
+                try {
+                    emailParams.order_id = orderId;
+                    emailjs.send('service_d6kjesk', 'template_4adtl9t', emailParams).catch(err => {
+                        console.warn('EmailJS notice:', err);
+                    });
+                } catch(e) {}
+            })();
+
+            // مسح السلة فورياً
+            if (window.CartSystem) {
+                window.CartSystem.items = [];
+                window.CartSystem.save();
+            }
+
+            // تخزين بيانات آخر طلب لصفحة النجاح
+            localStorage.setItem('lastOrder', JSON.stringify({
+                ...formData,
+                orderId: orderId,
+                date: emailParams.order_date,
+                products: orderedProducts,
+                subtotal: subtotal,
+                shipping: selectedShippingPrice,
+                total: total
+            }));
+
+            // إيقاف مؤشر التحميل وعرض النجاح
+            clearInterval(interval);
+            loadingBar.style.width = '100%';
+            loadingText.innerText = 'تم استلام وتأكيد طلبك بنجاح! رقم الطلب: #' + orderId;
+            successIcon.style.display = 'flex';
+
+            // التوجيه إلى الصفحة الرئيسية بعد ثانيتين
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 2000);
         }
 
         // ==================== Cart Drawer Functions (Delegated to cart.js) ====================
